@@ -98,6 +98,7 @@ export default class Lmstfy extends View {
     if (this.error) return [text(t.ansi1, this.error)];
     const d = this.d;
     if (!d) return [text(t.dim, this.target().cwd ? "Relevé en cours…" : "Aucun terminal actif.")];
+    if (d.skipped === "home") return [text(t.dim, "C'est ton dossier personnel : ouvre un projet pour voir ses outils.")];
     if (!d.found.length) return [text(t.dim, d.git ? "Aucun outil détecté dans ce dépôt." : "Pas un dépôt git.")];
     const todo = d.found.filter((f) => state(f).k === "part").length;
     return [
