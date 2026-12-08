@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "categories": {
+    "forge": "Hébergement du code, PR/MR",
+    "tracker": "Tickets, backlog, sprints",
+    "docs": "Specs, wiki, documentation",
+    "ci": "Intégration / livraison continue",
+    "chat": "Messagerie d'équipe",
+    "observability": "Erreurs, logs, métriques, astreinte",
+    "quality": "Qualité, couverture, dépendances",
+    "design": "Maquettes, whiteboards",
+    "deploy": "Hébergement, cloud, infra"
+  },
+  "tools": [
+    {
+      "id": "github", "name": "GitHub", "category": "forge",
+      "signals": { "hosts": ["^github\\.com$", "^github\\."], "files": [".github/"], "urls": ["github\\.com/[\\w.-]+/[\\w.-]+"] },
+      "cli": { "bin": "gh", "install": { "brew": "brew install gh", "apt": "sudo apt install gh", "winget": "winget install GitHub.cli" }, "auth_check": "gh auth status", "login": "gh auth login" },
+      "mcp": { "transport": "http", "url": "https://api.githubcopilot.com/mcp/", "auth": "oauth|pat", "local": "docker run -i --rm -e GITHUB_PERSONAL_ACCESS_TOKEN ghcr.io/github/github-mcp-server" },
+      "provides": ["repo", "pr", "issues", "actions", "projects"],
+      "docs": "https://github.com/github/github-mcp-server"
+    },
+    {
+      "id": "github-issues", "name": "GitHub Issues / Projects", "category": "tracker", "via": "github",
+      "signals": { "files": [".github/ISSUE_TEMPLATE/", ".github/ISSUE_TEMPLATE.md"], "refs": ["hash"] },
+      "provides": ["issues", "projects"]
+    },
+    {
+      "id": "gitlab", "name": "GitLab", "category": "forge",
+      "signals": { "hosts": ["^gitlab\\.com$", "gitlab"], "files": [".gitlab-ci.yml", ".gitlab/"], "urls": ["gitlab\\.[\\w.-]+/[\\w./-]+"] },
+      "cli": { "bin": "glab", "install": { "brew": "brew install glab", "other": "https://gitlab.com/gitlab-org/cli#installation", "winget": "winget install GLab.GLab" }, "auth_check": "glab auth status", "login": "glab auth login --hostname {host}" },
+      "mcp": { "transport": "http", "url": "https://{host}/api/v4/mcp", "auth": "oauth", "local": "glab mcp serve" },
+      "provides": ["repo", "mr", "issues", "pipelines", "wiki"],
+      "docs": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server/"
+    },
+    {
+      "id": "gitlab-issues", "name": "GitLab Issues / Boards", "category": "tracker", "via": "gitlab",
+      "signals": { "files": [".gitlab/issue_templates/"], "refs": ["hash"] },
+      "provides": ["issues", "boards", "epics"]
+    },
+    {
+      "id": "bitbucket", "name": "Bitbucket", "category": "forge",
+      "signals": { "hosts": ["^bitbucket\\.org$", "bitbucket", "^stash\\."], "files": ["bitbucket-pipelines.yml"], "urls": ["bitbucket\\.org/[\\w.-]+/[\\w.-]+"] },
+      "cli": { "bin": "acli", "install": { "brew": "brew tap atlassian/homebrew-acli && brew install acli", "other": "https://developer.atlassian.com/cloud/acli/guides/install-acli/" }, "auth_check": "acli auth status", "login": "acli auth login" },
+      "mcp": { "transport": "http", "url": "https://mcp.atlassian.com/v1/mcp", "auth": "oauth", "note": "Rovo MCP : Jira + Confluence (+ Bitbucket Cloud selon le plan)" },
+      "provides": ["repo", "pr", "pipelines"],
+      "docs": "https://support.atlassian.com/bitbucket-cloud/"
+    },
+    {
+      "id": "azure-devops", "name": "Azure DevOps (Repos, Boards, Pipelines)", "category": "forge",
+      "signals": { "hosts": ["dev\\.azure\\.com$", "visualstudio\\.com$", "^ssh\\.dev\\.azure\\.com$"], "files": ["azure-pipelines.yml", ".azuredevops/", ".azure-pipelines/"], "urls": ["dev\\.azure\\.com/[\\w.-]+", "[\\w-]+\\.visualstudio\\.com"], "refs": ["ab"] },
+      "cli": { "bin": "az", "install": { "brew": "brew install azure-cli && az extension add --name azure-devops", "apt": "curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash && az extension add --name azure-devops", "winget": "winget install Microsoft.AzureCLI" }, "auth_check": "az account show", "login": "az login" },
+      "mcp": { "transport": "stdio", "command": "npx -y @azure-devops/mcp {org}", "auth": "az login / browser" },
+      "provides": ["repo", "pr", "work-items", "boards", "pipelines", "wiki"],
+      "docs": "https://github.com/microsoft/azure-devops-mcp"
+    },
+    {
+      "id": "gitea", "name": "Gitea / Forgejo / Codeberg", "category": "forge",
+      "signals": { "hosts": ["^codeberg\\.org$", "gitea", "forgejo"], "files": [".gitea/", ".forgejo/"] },
+      "cli": { "bin": "tea", "install": { "brew": "brew install tea", "other": "https://gitea.com/gitea/tea" }, "auth_check": "tea login list", "login": "tea login add" },
+      "mcp": { "transport": "stdio", "command": "gitea-mcp -t stdio", "auth": "token", "note": "https://gitea.com/gitea/gitea-mcp" },
+      "provides": ["repo", "pr", "issues"]
+    },
+    {
+      "id": "sourcehut", "name": "SourceHut", "category": "forge",
+      "signals": { "hosts": ["sr\\.ht$"], "files": [".build.yml", ".builds/"] },
+      "cli": { "bin": "hut", "install": { "brew": "brew install hut" }, "auth_check": "hut me", "login": "hut init" },
+      "provides": ["repo", "tickets", "builds"]
+    },
+    {
+      "id": "codecommit", "name": "AWS CodeCommit", "category": "forge",
+      "signals": { "hosts": ["^git-codecommit\\..*\\.amazonaws\\.com$"] },
+      "cli": { "bin": "aws", "install": { "brew": "brew install awscli", "other": "https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html" }, "auth_check": "aws sts get-caller-identity", "login": "aws configure sso" },
+      "provides": ["repo", "pr"]
+    },
+
+    {
+      "id": "jira", "name": "Jira (Atlassian)", "category": "tracker",
+      "signals": { "urls": ["[\\w-]+\\.atlassian\\.net/(browse|jira|secure)", "jira\\.[\\w.-]+/browse", "[\\w.-]+/jira/browse"], "files": [".jira.d/", ".jira-cli.yml"], "refs": ["key"] },
+      "cli": { "bin": "acli", "alt_bins": ["jira"], "install": { "brew": "brew tap atlassian/homebrew-acli && brew install acli", "other": "https://developer.atlassian.com/cloud/acli/guides/install-acli/" }, "auth_check": "acli jira auth status", "login": "acli jira auth login --web" },
+      "mcp": { "transport": "http", "url": "https://mcp.atlassian.com/v1/mcp", "auth": "oauth", "note": "Atlassian Rovo MCP (Jira + Confluence + Compass). Jira Data Center : sooperset/mcp-atlassian" },
+      "provides": ["issues", "sprints", "boards", "jql"],
+      "docs": "https://support.atlassian.com/atlassian-rovo-mcp-server/"
+    },
+    {
+      "id": "linear", "name": "Linear", "category": "tracker",
+      "signals": { "urls": ["linear\\.app/[\\w-]+"], "files": [".linear/", ".linear.toml"], "refs": ["key"] },
+      "cli": { "bin": "linear", "install": { "brew": "brew install schpet/tap/linear", "other": "https://github.com/schpet/linear-cli" }, "auth_check": "linear auth whoami", "login": "linear auth login" },
+      "mcp": { "transport": "http", "url": "https://mcp.linear.app/mcp", "auth": "oauth" },
+      "provides": ["issues", "cycles", "projects"],
+      "docs": "https://linear.app/docs/mcp"
+    },
+    {
+      "id": "youtrack", "name": "YouTrack (JetBrains)", "category": "tracker",
+      "signals": { "urls": ["[\\w-]+\\.youtrack\\.cloud", "youtrack\\.[\\w.-]+/issue"], "refs": ["key"] },
+      "mcp": { "transport": "http", "url": "https://{host}/mcp", "auth": "token", "note": "MCP intégré depuis YouTrack 2025.2" },
+      "provides": ["issues", "agile-boards"],
+      "docs": "https://www.jetbrains.com/help/youtrack/server/model-context-protocol-server.html"
+    },
+    {
+      "id": "shortcut", "name": "Shortcut", "category": "tracker",
+      "signals": { "urls": ["app\\.shortcut\\.com/[\\w-]+"], "refs": ["sc"] },
+      "mcp": { "transport": "stdio", "command": "npx -y @shortcut/mcp@latest", "auth": "SHORTCUT_API_TOKEN" },
+      "provides": ["stories", "epics", "iterations"],
+      "docs": "https://github.com/useshortcut/mcp-server-shortcut"
+    },
+    {
+      "id": "asana", "name": "Asana", "category": "tracker",
+      "signals": { "urls": ["app\\.asana\\.com/"] },
+      "mcp": { "transport": "http", "url": "https://mcp.asana.com/v2/mcp", "auth": "oauth" },
+      "provides": ["tasks", "projects"],
+      "docs": "https://developers.asana.com/docs/using-asanas-mcp-server"
+    },
+    {
+      "id": "trello", "name": "Trello", "category": "tracker",
+      "signals": { "urls": ["trello\\.com/[bc]/"] },
+      "mcp": { "transport": "http", "url": "https://mcp.atlassian.com/v1/mcp", "auth": "oauth", "note": "pas de MCP officiel dédié ; via Rovo selon l'offre, sinon communautaire" },
+      "provides": ["cards", "boards"]
+    },
+    {
+      "id": "clickup", "name": "ClickUp", "category": "tracker",
+      "signals": { "urls": ["app\\.clickup\\.com/", "sharing\\.clickup\\.com/"], "refs": ["cu"] },
+      "mcp": { "transport": "http", "url": "https://mcp.clickup.com/mcp", "auth": "oauth" },
+      "provides": ["tasks", "docs"],
+      "docs": "https://help.clickup.com/hc/en-us/articles/33335772678423"
+    },
+    {
+      "id": "monday", "name": "monday.com", "category": "tracker",
+      "signals": { "urls": ["[\\w-]+\\.monday\\.com/boards"] },
+      "mcp": { "transport": "http", "url": "https://mcp.monday.com/mcp", "auth": "oauth" },
+      "provides": ["items", "boards"],
+      "docs": "https://github.com/mondaycom/mcp"
+    },
+    {
+      "id": "zenhub", "name": "ZenHub", "category": "tracker", "via": "github",
+      "signals": { "urls": ["app\\.zenhub\\.com/"], "files": [".zenhub.yml"] },
+      "provides": ["epics", "sprints"]
+    },
+
+    {
+      "id": "confluence", "name": "Confluence (Atlassian)", "category": "docs",
+      "signals": { "urls": ["[\\w-]+\\.atlassian\\.net/wiki", "confluence\\.[\\w.-]+", "[\\w.-]+/confluence/display"] },
+      "cli": { "bin": "acli", "install": { "brew": "brew tap atlassian/homebrew-acli && brew install acli" }, "auth_check": "acli auth status", "login": "acli auth login" },
+      "mcp": { "transport": "http", "url": "https://mcp.atlassian.com/v1/mcp", "auth": "oauth" },
+      "provides": ["pages", "specs", "adr"],
+      "docs": "https://support.atlassian.com/atlassian-rovo-mcp-server/"
+    },
+    {
+      "id": "notion", "name": "Notion", "category": "docs",
+      "signals": { "urls": ["(www\\.)?notion\\.so/", "[\\w-]+\\.notion\\.site/"] },
+      "mcp": { "transport": "http", "url": "https://mcp.notion.com/mcp", "auth": "oauth" },
+      "provides": ["pages", "databases", "specs"],
+      "docs": "https://developers.notion.com/docs/mcp"
+    },
+    {
+      "id": "gitbook", "name": "GitBook", "category": "docs",
+      "signals": { "urls": ["[\\w-]+\\.gitbook\\.io", "app\\.gitbook\\.com/"], "files": [".gitbook.yaml", ".gitbook/"] },
+      "provides": ["docs"]
+    },
+    {
+      "id": "google-docs", "name": "Google Drive / Docs", "category": "docs",
+      "signals": { "urls": ["docs\\.google\\.com/(document|spreadsheets|presentation)", "drive\\.google\\.com/"] },
+      "provides": ["specs", "sheets"], "note": "connecteur claude.ai / agent ; pas de CLI standard"
+    },
+    {
+      "id": "sharepoint", "name": "Microsoft 365 (SharePoint, OneDrive, Teams)", "category": "docs",
+      "signals": { "urls": ["[\\w-]+\\.sharepoint\\.com/", "teams\\.microsoft\\.com/", "onedrive\\.live\\.com"] },
+      "cli": { "bin": "m365", "install": { "npm": "npm i -g @pnp/cli-microsoft365" }, "auth_check": "m365 status", "login": "m365 login" },
+      "provides": ["docs", "chat", "meetings"]
+    },
+    {
+      "id": "backstage", "name": "Backstage (catalogue de services)", "category": "docs",
+      "signals": { "files": ["catalog-info.yaml", "catalog-info.yml", "mkdocs.yml"] },
+      "provides": ["ownership", "techdocs"]
+    },
+    {
+      "id": "readthedocs", "name": "Read the Docs", "category": "docs",
+      "signals": { "files": [".readthedocs.yaml", ".readthedocs.yml"], "urls": ["[\\w-]+\\.readthedocs\\.io"] },
+      "provides": ["docs"]
+    },
+
+    {
+      "id": "github-actions", "name": "GitHub Actions", "category": "ci", "via": "github",
+      "signals": { "files": [".github/workflows/"] },
+      "cli": { "bin": "gh", "auth_check": "gh auth status", "login": "gh auth login" },
+      "provides": ["runs", "logs"]
+    },
+    {
+      "id": "gitlab-ci", "name": "GitLab CI", "category": "ci", "via": "gitlab",
+      "signals": { "files": [".gitlab-ci.yml"] },
+      "cli": { "bin": "glab", "auth_check": "glab auth status", "login": "glab auth login" },
+      "provides": ["pipelines", "logs"]
+    },
+    {
+      "id": "azure-pipelines", "name": "Azure Pipelines", "category": "ci", "via": "azure-devops",
+      "signals": { "files": ["azure-pipelines.yml", ".azure-pipelines/"] },
+      "provides": ["pipelines"]
+    },
+    {
+      "id": "bitbucket-pipelines", "name": "Bitbucket Pipelines", "category": "ci", "via": "bitbucket",
+      "signals": { "files": ["bitbucket-pipelines.yml"] },
+      "provides": ["pipelines"]
+    },
+    {
+      "id": "jenkins", "name": "Jenkins", "category": "ci",
+      "signals": { "files": ["Jenkinsfile", "jenkins/", ".jenkins/"], "urls": ["jenkins\\.[\\w.-]+/job/", "[\\w.-]+/jenkins/job/"] },
+      "mcp": { "transport": "http", "url": "https://{host}/mcp-server/mcp", "auth": "api-token", "note": "plugin Jenkins « MCP Server »" },
+      "provides": ["builds", "logs"],
+      "docs": "https://plugins.jenkins.io/mcp-server/"
+    },
+    {
+      "id": "circleci", "name": "CircleCI", "category": "ci",
+      "signals": { "files": [".circleci/"], "urls": ["app\\.circleci\\.com/"] },
+      "cli": { "bin": "circleci", "install": { "brew": "brew install circleci" }, "auth_check": "circleci diagnostic", "login": "circleci setup" },
+      "mcp": { "transport": "stdio", "command": "npx -y @circleci/mcp-server-circleci", "auth": "CIRCLECI_TOKEN" },
+      "provides": ["builds", "logs"],
+      "docs": "https://github.com/CircleCI-Public/mcp-server-circleci"
+    },
+    {
+      "id": "travis", "name": "Travis CI", "category": "ci",
+      "signals": { "files": [".travis.yml"] }, "provides": ["builds"]
+    },
+    {
+      "id": "buildkite", "name": "Buildkite", "category": "ci",
+      "signals": { "files": [".buildkite/"], "urls": ["buildkite\\.com/"] },
+      "cli": { "bin": "bk", "install": { "brew": "brew install buildkite/buildkite/bk" }, "auth_check": "bk whoami", "login": "bk configure" },
+      "mcp": { "transport": "http", "url": "https://mcp.buildkite.com/mcp", "auth": "oauth" },
+      "provides": ["builds", "logs"]
+    },
+    {
+      "id": "argocd", "name": "Argo CD", "category": "ci",
+      "signals": { "files": ["argocd/", ".argocd-source.yaml"], "urls": ["argocd\\.[\\w.-]+"] },
+      "cli": { "bin": "argocd", "install": { "brew": "brew install argocd" }, "auth_check": "argocd account get-user-info", "login": "argocd login {host} --sso" },
+      "provides": ["deployments"]
+    },
+
+    {
+      "id": "slack", "name": "Slack", "category": "chat",
+      "signals": { "urls": ["[\\w-]+\\.slack\\.com/", "join\\.slack\\.com/"] },
+      "mcp": { "transport": "http", "url": "https://mcp.slack.com/mcp", "auth": "oauth", "note": "MCP officiel Slack (app à autoriser par l'admin)" },
+      "provides": ["messages", "threads"],
+      "docs": "https://docs.slack.dev/ai/mcp-server/"
+    },
+    {
+      "id": "teams", "name": "Microsoft Teams", "category": "chat",
+      "signals": { "urls": ["teams\\.microsoft\\.com/l/"] },
+      "cli": { "bin": "m365", "install": { "npm": "npm i -g @pnp/cli-microsoft365" }, "auth_check": "m365 status", "login": "m365 login" },
+      "provides": ["messages", "meetings"]
+    },
+    {
+      "id": "discord", "name": "Discord", "category": "chat",
+      "signals": { "urls": ["discord\\.gg/", "discord\\.com/invite/"] }, "provides": ["messages"]
+    },
+
+    {
+      "id": "sentry", "name": "Sentry", "category": "observability",
+      "signals": { "urls": ["[\\w-]+\\.sentry\\.io", "sentry\\.io/organizations/"], "files": [".sentryclirc", "sentry.properties", "sentry.client.config.ts", "sentry.server.config.ts"], "deps": ["@sentry/", "sentry-sdk", "sentry_sdk", "getsentry/sentry-go", "sentry-ruby"] },
+      "cli": { "bin": "sentry-cli", "install": { "brew": "brew install getsentry/tools/sentry-cli", "npm": "npm i -g @sentry/cli" }, "auth_check": "sentry-cli info", "login": "sentry-cli login" },
+      "mcp": { "transport": "http", "url": "https://mcp.sentry.dev/mcp", "auth": "oauth" },
+      "provides": ["errors", "releases"],
+      "docs": "https://docs.sentry.io/product/sentry-mcp/"
+    },
+    {
+      "id": "datadog", "name": "Datadog", "category": "observability",
+      "signals": { "urls": ["app\\.datadoghq\\.(com|eu)", "datadoghq\\.com"], "files": ["datadog.yaml", "service.datadog.yaml"], "deps": ["dd-trace", "ddtrace", "datadog"] },
+      "mcp": { "transport": "http", "url": "https://mcp.datadoghq.com/api/unstable/mcp-server/mcp", "auth": "oauth", "note": "région : datadoghq.eu → mcp.datadoghq.eu" },
+      "provides": ["logs", "metrics", "monitors", "incidents"],
+      "docs": "https://docs.datadoghq.com/bits_ai/mcp_server/"
+    },
+    {
+      "id": "grafana", "name": "Grafana", "category": "observability",
+      "signals": { "urls": ["[\\w-]+\\.grafana\\.net", "grafana\\.[\\w.-]+/d/"], "files": ["grafana/", "dashboards/"] },
+      "mcp": { "transport": "stdio", "command": "docker run --rm -i -e GRAFANA_URL -e GRAFANA_SERVICE_ACCOUNT_TOKEN mcp/grafana -t stdio", "auth": "service-account token" },
+      "provides": ["dashboards", "logs", "alerts"],
+      "docs": "https://github.com/grafana/mcp-grafana"
+    },
+    {
+      "id": "pagerduty", "name": "PagerDuty", "category": "observability",
+      "signals": { "urls": ["[\\w-]+\\.pagerduty\\.com/"] },
+      "mcp": { "transport": "http", "url": "https://mcp.pagerduty.com/mcp", "auth": "api-token" },
+      "provides": ["incidents", "oncall"],
+      "docs": "https://github.com/PagerDuty/pagerduty-mcp-server"
+    },
+    {
+      "id": "newrelic", "name": "New Relic", "category": "observability",
+      "signals": { "urls": ["one\\.newrelic\\.com", "one\\.eu\\.newrelic\\.com"], "files": ["newrelic.yml", "newrelic.js", "newrelic.ini"], "deps": ["newrelic"] },
+      "cli": { "bin": "newrelic", "install": { "brew": "brew install newrelic-cli" }, "auth_check": "newrelic profile list", "login": "newrelic profile add" },
+      "provides": ["apm", "logs"]
+    },
+
+    {
+      "id": "sonarqube", "name": "SonarQube / SonarCloud", "category": "quality",
+      "signals": { "files": ["sonar-project.properties", ".sonarcloud.properties"], "urls": ["sonarcloud\\.io/", "sonar\\.[\\w.-]+/dashboard"] },
+      "mcp": { "transport": "stdio", "command": "docker run -i --rm -e SONARQUBE_TOKEN -e SONARQUBE_URL mcp/sonarqube", "auth": "token" },
+      "provides": ["issues", "coverage", "quality-gate"],
+      "docs": "https://github.com/SonarSource/sonarqube-mcp-server"
+    },
+    {
+      "id": "codecov", "name": "Codecov", "category": "quality",
+      "signals": { "files": ["codecov.yml", ".codecov.yml"], "urls": ["codecov\\.io/"] }, "provides": ["coverage"]
+    },
+    {
+      "id": "renovate", "name": "Renovate", "category": "quality",
+      "signals": { "files": ["renovate.json", "renovate.json5", ".renovaterc", ".renovaterc.json", ".github/renovate.json"] }, "provides": ["dependency-updates"]
+    },
+    {
+      "id": "dependabot", "name": "Dependabot", "category": "quality", "via": "github",
+      "signals": { "files": [".github/dependabot.yml"] }, "provides": ["dependency-updates", "alerts"]
+    },
+    {
+      "id": "snyk", "name": "Snyk", "category": "quality",
+      "signals": { "files": [".snyk"], "urls": ["app\\.snyk\\.io/"] },
+      "cli": { "bin": "snyk", "install": { "npm": "npm i -g snyk", "brew": "brew tap snyk/tap && brew install snyk" }, "auth_check": "snyk whoami --experimental", "login": "snyk auth" },
+      "mcp": { "transport": "stdio", "command": "snyk mcp -t stdio", "auth": "snyk auth" },
+      "provides": ["vulns"]
+    },
+
+    {
+      "id": "figma", "name": "Figma", "category": "design",
+      "signals": { "urls": ["(www\\.)?figma\\.com/(file|design|proto|board)/"] },
+      "mcp": { "transport": "http", "url": "https://mcp.figma.com/mcp", "auth": "oauth", "local": "http://127.0.0.1:3845/mcp (app desktop)" },
+      "provides": ["designs", "tokens"],
+      "docs": "https://developers.figma.com/docs/figma-mcp-server/"
+    },
+    {
+      "id": "miro", "name": "Miro", "category": "design",
+      "signals": { "urls": ["miro\\.com/app/board/"] },
+      "mcp": { "transport": "http", "url": "https://mcp.miro.com/", "auth": "oauth" },
+      "provides": ["boards"]
+    },
+
+    {
+      "id": "vercel", "name": "Vercel", "category": "deploy",
+      "signals": { "files": ["vercel.json", ".vercel/"] },
+      "cli": { "bin": "vercel", "install": { "npm": "npm i -g vercel" }, "auth_check": "vercel whoami", "login": "vercel login" },
+      "mcp": { "transport": "http", "url": "https://mcp.vercel.com", "auth": "oauth" },
+      "provides": ["deployments", "logs"]
+    },
+    {
+      "id": "netlify", "name": "Netlify", "category": "deploy",
+      "signals": { "files": ["netlify.toml", ".netlify/"] },
+      "cli": { "bin": "netlify", "install": { "npm": "npm i -g netlify-cli" }, "auth_check": "netlify status", "login": "netlify login" },
+      "mcp": { "transport": "stdio", "command": "npx -y @netlify/mcp", "auth": "netlify login" },
+      "provides": ["deployments"]
+    },
+    {
+      "id": "cloudflare", "name": "Cloudflare", "category": "deploy",
+      "signals": { "files": ["wrangler.toml", "wrangler.json", "wrangler.jsonc"] },
+      "cli": { "bin": "wrangler", "install": { "npm": "npm i -g wrangler" }, "auth_check": "wrangler whoami", "login": "wrangler login" },
+      "mcp": { "transport": "http", "url": "https://bindings.mcp.cloudflare.com/mcp", "auth": "oauth", "note": "autres : observability.mcp.cloudflare.com, docs.mcp.cloudflare.com" },
+      "provides": ["workers", "logs"]
+    },
+    {
+      "id": "fly", "name": "Fly.io", "category": "deploy",
+      "signals": { "files": ["fly.toml"] },
+      "cli": { "bin": "fly", "alt_bins": ["flyctl"], "install": { "brew": "brew install flyctl" }, "auth_check": "fly auth whoami", "login": "fly auth login" },
+      "mcp": { "transport": "stdio", "command": "fly mcp server", "auth": "fly auth login" },
+      "provides": ["deployments", "logs"]
+    },
+    {
+      "id": "aws", "name": "AWS", "category": "deploy",
+      "signals": { "files": ["cdk.json", "samconfig.toml", "template.yaml", "serverless.yml", "buildspec.yml", "appspec.yml"], "deps": ["aws-cdk-lib", "boto3", "@aws-sdk/"] },
+      "cli": { "bin": "aws", "install": { "brew": "brew install awscli", "other": "https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html" }, "auth_check": "aws sts get-caller-identity", "login": "aws configure sso" },
+      "mcp": { "transport": "stdio", "command": "uvx awslabs.aws-api-mcp-server@latest", "auth": "profil AWS" },
+      "provides": ["infra", "logs"],
+      "docs": "https://awslabs.github.io/mcp/"
+    },
+    {
+      "id": "gcp", "name": "Google Cloud", "category": "deploy",
+      "signals": { "files": ["app.yaml", "cloudbuild.yaml", "cloudbuild.yml", ".gcloudignore"] },
+      "cli": { "bin": "gcloud", "install": { "brew": "brew install --cask google-cloud-sdk" }, "auth_check": "gcloud auth list --filter=status:ACTIVE --format=value(account)", "login": "gcloud auth login" },
+      "provides": ["infra", "logs"]
+    },
+    {
+      "id": "azure", "name": "Azure", "category": "deploy",
+      "signals": { "files": ["azure.yaml", "host.json", "bicepconfig.json"] },
+      "cli": { "bin": "az", "install": { "brew": "brew install azure-cli" }, "auth_check": "az account show", "login": "az login" },
+      "mcp": { "transport": "stdio", "command": "npx -y @azure/mcp@latest server start", "auth": "az login" },
+      "provides": ["infra", "logs"]
+    },
+    {
+      "id": "kubernetes", "name": "Kubernetes / Helm", "category": "deploy",
+      "signals": { "files": ["Chart.yaml", "charts/", "k8s/", "kustomization.yaml", "helmfile.yaml", "skaffold.yaml"] },
+      "cli": { "bin": "kubectl", "install": { "brew": "brew install kubectl" }, "auth_check": "kubectl config current-context", "login": "(kubeconfig fourni par l'équipe)" },
+      "mcp": { "transport": "stdio", "command": "npx -y kubernetes-mcp-server@latest --read-only", "auth": "kubeconfig" },
+      "provides": ["clusters", "logs"]
+    },
+    {
+      "id": "terraform", "name": "Terraform / HCP", "category": "deploy",
+      "signals": { "files": ["*.tf", "terraform/", ".terraform.lock.hcl", "terragrunt.hcl"] },
+      "cli": { "bin": "terraform", "install": { "brew": "brew install hashicorp/tap/terraform" }, "auth_check": "terraform version", "login": "terraform login" },
+      "mcp": { "transport": "stdio", "command": "docker run -i --rm hashicorp/terraform-mcp-server", "auth": "TFE_TOKEN (optionnel)" },
+      "provides": ["infra", "registry"]
+    },
+    {
+      "id": "docker", "name": "Docker", "category": "deploy",
+      "signals": { "files": ["Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml", ".devcontainer/"] },
+      "cli": { "bin": "docker", "install": { "brew": "brew install --cask docker" }, "auth_check": "docker version --format {{.Server.Version}}", "login": "(démarrer Docker Desktop / le démon)" },
+      "provides": ["containers"]
+    }
+  ]
+}

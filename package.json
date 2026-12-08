@@ -1,0 +1,11 @@
+{
+  "name": "lmstfy",
+  "version": "0.1.0",
+  "description": "Let me setup that for you — détecte les outils d'un dépôt (forge, tickets, docs, CI…) et y branche les agents de code",
+  "type": "module",
+  "bin": { "lmstfy": "bin/lmstfy.mjs" },
+  "engines": { "node": ">=22" },
+  "files": ["bin", "lib", "catalog", "mod", "skills"],
+  "license": "UNLICENSED",
+  "private": true
+}
