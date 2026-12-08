@@ -1,11 +1,13 @@
 {
   "name": "lmstfy",
   "version": "0.1.0",
-  "description": "Let me setup that for you — détecte les outils d'un dépôt (forge, tickets, docs, CI…) et y branche les agents de code",
+  "description": "Let me setup that for you — detects the tools a repository uses (forge, tickets, docs, CI…) and wires coding agents to them",
   "type": "module",
   "bin": { "lmstfy": "bin/lmstfy.mjs" },
   "engines": { "node": ">=22" },
   "files": ["bin", "lib", "catalog", "mod", "skills"],
-  "license": "UNLICENSED",
-  "private": true
+  "license": "MIT",
+  "private": true,
+  "repository": "github:kerbart/lmstfy",
+  "homepage": "https://github.com/kerbart/lmstfy"
 }

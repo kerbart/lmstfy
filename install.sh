@@ -1,7 +1,7 @@
 #!/bin/sh
 # lmstfy — installation : le CLI dans ~/.local/bin, la tuile dans Herdr (si présent), le serveur MCP pour les agents.
 #   ./install.sh            depuis un clone
-#   curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh
+#   curl -fsSL https://sdlc-forge.com/herdr/lmstfy.sh | sh
 #   --no-mod    sans la tuile Herdr      --no-mcp   sans brancher `lmstfy mcp` aux agents
 set -eu
 NO_MOD=0; NO_MCP=0
@@ -19,7 +19,14 @@ if [ ! -f "$SRC/bin/lmstfy.mjs" ]; then
   # Lancé par curl | sh : on récupère l'archive.
   SRC="$HOME/.local/share/lmstfy"
   rm -rf "$SRC.tmp" && mkdir -p "$SRC.tmp"
-  curl -fsSL "${LMSTFY_TARBALL:-https://sdlc-forge.com/lmstfy/lmstfy.tar.gz}" | tar -xz -C "$SRC.tmp"
+  # L'archive est publiée avec herdr-fg ; sa somme SHA-256 est vérifiée avant extraction (LMSTFY_SHA256 pour l'imposer).
+  BASE=${LMSTFY_BASE:-https://sdlc-forge.com/herdr}
+  curl -fsSL "$BASE/lmstfy.tar.gz" -o "$SRC.tmp/lmstfy.tar.gz"
+  want=${LMSTFY_SHA256:-$(curl -fsSL "$BASE/SHA256SUMS" | sed -n 's/^\([0-9a-f]\{64\}\)  lmstfy\.tar\.gz$/\1/p')}
+  got=$( (sha256sum "$SRC.tmp/lmstfy.tar.gz" 2>/dev/null || shasum -a 256 "$SRC.tmp/lmstfy.tar.gz") | cut -d' ' -f1)
+  [ -n "$want" ] && [ "$got" = "$want" ] || { echo "Somme SHA-256 de lmstfy.tar.gz incorrecte ou introuvable (attendue ${want:-?}, obtenue $got)" >&2; rm -rf "$SRC.tmp"; exit 1; }
+  ok "lmstfy.tar.gz vérifié (SHA-256 $got)"
+  tar -xzf "$SRC.tmp/lmstfy.tar.gz" -C "$SRC.tmp" --strip-components=1 && rm "$SRC.tmp/lmstfy.tar.gz"
   rm -rf "$SRC" && mv "$SRC.tmp" "$SRC"
 fi
 chmod +x "$SRC/bin/lmstfy.mjs"

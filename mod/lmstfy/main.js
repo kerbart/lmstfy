@@ -12,7 +12,7 @@ const MONO = "Roboto Mono";
 // Une app lancée depuis le Dock n'a ni ~/.local/bin ni Homebrew dans son PATH.
 const ENV = 'PATH="$HOME/.local/bin:$HOME/.local/share/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; export PATH; ';
 const PAUSE = '; echo; echo "Terminé. Entrée pour fermer cet onglet."; read _';
-const INSTALL = "curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh";
+const INSTALL = "curl -fsSL https://sdlc-forge.com/herdr/lmstfy.sh | sh";
 const LABEL = { forge: "Code", tracker: "Tickets", docs: "Docs", ci: "CI", chat: "Chat", observability: "Prod", quality: "Qualité", design: "Design", deploy: "Déploiement" };
 
 // ok : tout est branché · part : détecté, il reste une étape · none : rien à brancher (signal seul)
