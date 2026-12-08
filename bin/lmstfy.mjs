@@ -79,7 +79,12 @@ async function apply(root, only) {
   }
 }
 
-// opencode/opensling : pas d'« mcp add » non interactif, on écrit ~/.config/opencode/opencode.json.
+// opencode/opensling : on écrit ~/.config/opencode/opencode.json nous-mêmes.
+// OpenCode 2 lit mcp.servers.<nom> (et « disabled ») ; OpenCode 1 et opensling lisent mcp.<nom> (et « enabled »).
+function opencodeMajor() {
+  const r = spawnSync("opencode", ["--version"], { encoding: "utf8", timeout: 8000, stdio: ["ignore", "pipe", "ignore"] });
+  return Number(/(\d+)\./.exec(r.stdout ?? "")?.[1] ?? 0);
+}
 function opencodeMcp(name, args) {
   const file = join(homedir(), ".config", "opencode", "opencode.json");
   let cfg = {};
@@ -87,7 +92,9 @@ function opencodeMcp(name, args) {
   cfg.mcp ??= {};
   const u = args.indexOf("--url");
   const dd = args.indexOf("--");
-  cfg.mcp[name] = u >= 0 ? { type: "remote", url: args[u + 1], enabled: true } : { type: "local", command: args.slice(dd + 1), enabled: true };
+  const server = u >= 0 ? { type: "remote", url: args[u + 1] } : { type: "local", command: args.slice(dd + 1) };
+  if (opencodeMajor() >= 2) { cfg.mcp.servers ??= {}; cfg.mcp.servers[name] = server; }
+  else cfg.mcp[name] = { ...server, enabled: true };
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
   console.log(`opencode : MCP ${name} ajouté dans ${file}`);
