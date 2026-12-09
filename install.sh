@@ -32,7 +32,7 @@ fi
 chmod +x "$SRC/bin/lmstfy.mjs"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$SRC/bin/lmstfy.mjs" "$HOME/.local/bin/lmstfy"
-ok "lmstfy $(lmstfy --version) → ~/.local/bin/lmstfy"
+ok "$(lmstfy --version) → ~/.local/bin/lmstfy"
 
 if [ "$NO_MOD" = 0 ]; then
   DST=${HERDR_APP_HOME:-$HOME/.config/herdr-app}

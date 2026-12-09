@@ -11,6 +11,7 @@ import { loadCatalog } from "../lib/catalog.mjs";
 import { plan } from "../lib/plan.mjs";
 import { pickAgent, runAgent, buildPrompt } from "../lib/recipe.mjs";
 import { serve } from "../lib/mcp.mjs";
+import { updateNotice, selfUpdate } from "../lib/ui.mjs";   // copy of herdr-fg/lib/ui.mjs (refreshed by herdr-fg/build.sh)
 
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const argv = process.argv.slice(2);
@@ -22,6 +23,8 @@ const NO_CHECK = flag("--no-check");
 const AGENT = opt("--agent");
 const TOOLS = []; for (let t; (t = opt("--tool")); ) TOOLS.push(t);
 const [cmd = "detect", ...rest] = argv;
+if (cmd === "update") selfUpdate("lmstfy", rest);   // the latest release, same options as the first install
+if (!["-v", "--version", "help", "-h", "--help", "mcp", "opencode-mcp"].includes(cmd)) updateNotice("lmstfy", VERSION);
 
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const c = (n) => (s) => (tty ? `\x1b[${n}m${s}\x1b[0m` : s);
@@ -113,7 +116,9 @@ const HELP = `lmstfy ${VERSION} — let me setup that for you
   lmstfy validate [dossier]                         vérifie .lmstfy/recipe.json
   lmstfy verify                                     vérifie les URL MCP du catalogue
   lmstfy mcp                                        serveur MCP stdio (lmstfy_detect, _catalog, _check, _plan)
-  lmstfy opencode-mcp <nom> (--url URL | -- cmd…)   branche un MCP dans opencode/opensling`;
+  lmstfy opencode-mcp <nom> (--url URL | -- cmd…)   branche un MCP dans opencode/opensling
+  lmstfy update [--force]                           update to the latest release
+  lmstfy --version                                  installed version`;
 
 switch (cmd) {
   case "detect": {
@@ -194,7 +199,7 @@ switch (cmd) {
   }
   case "mcp": serve(VERSION); break;
   case "opencode-mcp": opencodeMcp(rest[0], rest.slice(1)); break;
-  case "-v": case "--version": console.log(VERSION); break;
+  case "-v": case "--version": console.log(`lmstfy ${VERSION}`); break;
   case "help": case "-h": case "--help": console.log(HELP); break;
   default:
     if (existsSync(cmd)) { const d = await detect(cmd, { checks: !NO_CHECK }); JSON_OUT ? out(d) : printDetect(d); }
