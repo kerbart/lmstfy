@@ -5,15 +5,17 @@ description: Use when starting work in a repository and you need to know which e
 
 # lmstfy — let me setup that for you
 
-`lmstfy` sait, sans deviner, ce qu'un dépôt utilise et ce qui est déjà branché sur le poste.
-Appelle-le avant de chercher toi-même une URL Jira, un hôte GitLab ou un MCP.
+`lmstfy` knows, without guessing, what a repository uses and what is already wired on this machine.
+Call it before looking for a Jira URL, a GitLab host or an MCP server yourself.
 
-- `lmstfy detect --json` (ou l'outil MCP `lmstfy_detect`) : outils trouvés, preuves, paramètres
-  (site Atlassian, clés de projet, org Azure DevOps…), état local (CLI installé, connecté, MCP branché).
-- `lmstfy catalog <id> --json` (`lmstfy_catalog`) : comment installer, connecter, brancher un outil.
-- `lmstfy check <id>…` (`lmstfy_check`) : état d'un outil précis.
-- `lmstfy plan --json` (`lmstfy_plan`) : la recette de base.
+- `lmstfy detect --json` (or the MCP tool `lmstfy_detect`): tools found, evidence, parameters
+  (Atlassian site, project keys, Azure DevOps org…), local state (CLI installed, signed in, MCP wired).
+- `lmstfy catalog <id> --json` (`lmstfy_catalog`): how to install, sign in to (and what the person will have to do),
+  and wire a tool.
+- `lmstfy check <id>… --json` (`lmstfy_check`): state of specific tools.
+- `lmstfy plan --json` (`lmstfy_plan`): the base recipe.
 
-Pour brancher : écris `.lmstfy/recipe.json` (schéma de `lmstfy plan --json`) puis propose au développeur
-`lmstfy apply` — il confirme chaque étape. N'exécute pas toi-même les connexions (`login`) : elles ouvrent
-un navigateur et demandent l'utilisateur. Ne lis jamais un jeton.
+To wire: write `.lmstfy/recipe.json` (schema of `lmstfy plan --json`; each step may carry `check`, `touches` and
+`hint`), run `lmstfy validate`, then suggest `lmstfy apply` to the developer — it explains each step and asks before
+running it. Do not run the sign-ins (`login` steps) yourself: they ask the person questions and open a browser.
+Never read a token.

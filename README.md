@@ -12,31 +12,68 @@ coding agent sees none of it.
    docs, `ABC-123` ticket keys in commits and branches, dependencies), then the machine (CLIs installed and signed in,
    MCP servers already declared in Claude Code, Codex, OpenCode, VS Code, Cursor…). Read-only, no token read, about 1 s.
 2. **Agentic recipe** — `lmstfy recipe` hands the detection, a base recipe and the catalogue to a CLI agent (Claude
-   Code, Codex, OpenCode…). The agent settles ambiguities (`PAY-123`: Jira, Linear or YouTrack?), fills in parameters
-   (Atlassian site, GitLab host, Azure DevOps org), drops the noise, and writes `.lmstfy/recipe.json` and
-   `.lmstfy/recipe.md`. It installs nothing itself.
+   Code, Codex, OpenCode, agy or Gemini CLI). The agent settles ambiguities (`PAY-123`: Jira, Linear or YouTrack?),
+   fills in parameters (Atlassian site, GitLab host, Azure DevOps org), drops the noise, and writes
+   `.lmstfy/recipe.json` and `.lmstfy/recipe.md`. It installs nothing itself. A spinner shows which agent is working
+   and for how long; its output goes to `.lmstfy/agent.log`.
 
-`lmstfy apply` then runs the recipe step by step, asking each time: CLI install, sign-in (browser), and MCP wiring for
-every agent found.
+`lmstfy apply` then runs the recipe step by step — and always tells you where you are and what is expected of you:
+
+```
+  ▍ lmstfy apply · timon-brain
+
+  Repository  ~/projects/timon-brain
+  Recipe      base recipe (no .lmstfy/recipe.json yet: lmstfy recipe has an agent refine it)
+
+  2 steps — each one asks before it runs: Y run · n skip · q stop
+   1. Sign in to GitLab (gitlab.example.com)
+      → your GitLab account; glab keeps its own token
+   2. Wire the Atlassian (Jira, Confluence) MCP server to claude, codex
+      → claude → .mcp.json (this repo), codex → ~/.codex/config.toml
+
+  ─ Step 1/2 · Sign in to GitLab (gitlab.example.com) ─────────────────────────────
+  What happens
+    glab signs you in to GitLab (gitlab.example.com) and keeps the token in its own
+    config; lmstfy never sees it.
+  What you will do
+    glab asks a few questions: choose “Web” to sign in with your browser (or “Token”:
+    create one at https://gitlab.example.com/-/user_settings/personal_access_tokens with
+    the scopes api and write_repository, then paste it), then pick the git protocol.
+  $ glab auth login --hostname gitlab.example.com
+  Run it? [Y/n/q]
+  ─ glab ──────────────────────────────────────────────────────────────────────────
+  … glab's own questions …
+  ─────────────────────────────────────────────────────────────────────────────────
+  ✓ Signed in to GitLab
+```
+
+Before each step it checks whether it is already done (`✓ Already signed in`); after it, it checks for real (the CLI's
+auth status, `command -v`, the agent's MCP config) — `✗ Still not signed in — retry: <command>` otherwise. The end is a
+summary (done / skipped / failed / by hand) and a « Next: » line (restart the agents so they load the MCP servers,
+`lmstfy` to check). `--yes` runs everything without asking; `--tool gitlab` only that tool.
 
 ## Install
 
 ```sh
-curl -fsSL https://sdlc-forge.com/herdr/lmstfy.sh | sh        # CLI in ~/.local/bin, Herdr tile, MCP for your agents
-curl -fsSL https://sdlc-forge.com/herdr/lmstfy.sh | sh -s -- --no-mod --no-mcp
-./install.sh                                                  # from a clone
+curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh                 # CLI in ~/.local/bin + MCP for your agents
+curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh -s -- --herdr   # also the Herdr tile
+curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh -s -- --no-mcp  # do not register the MCP server
+curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh -s -- --uninstall
+lmstfy update                                                             # later: the latest release
+./install.sh                                                              # from a clone
 ```
 
-Needs Node.js ≥ 22; no npm dependency. The one-liner checks the SHA-256 of `lmstfy.tar.gz` against
-[`SHA256SUMS`](https://sdlc-forge.com/herdr/SHA256SUMS) (also attached to each
-[herdr-fg release](https://github.com/kerbart/herdr-fg/releases)) before unpacking; `LMSTFY_SHA256=<sha256>` pins it.
-lmstfy also comes with [herdr-fg](https://github.com/kerbart/herdr-fg), wired to the agent you choose.
+Needs Node.js ≥ 22; no npm dependency. The installer downloads the latest
+[GitHub release](https://github.com/kerbart/lmstfy/releases) (or the sdlc-forge.com mirror when GitHub is blocked) and
+installs into your home directory, no sudo. lmstfy also comes with [herdr-fg](https://github.com/kerbart/herdr-fg),
+wired to the agent you choose. `--uninstall` also removes the `lmstfy` MCP entry from Claude Code, Codex, OpenCode, agy
+and Gemini CLI.
 
 ## Commands
 
-    lmstfy [folder]               what the repository uses and what is wired (--json)
+    lmstfy [folder]               what the repository uses and what is wired (table; --json)
     lmstfy plan                   base recipe, no agent
-    lmstfy recipe [--agent x]     an agent refines the recipe → .lmstfy/recipe.{json,md}
+    lmstfy recipe [--agent A]     an agent refines the recipe → .lmstfy/recipe.{json,md}  (auto, claude, codex, opencode, agy, gemini)
     lmstfy apply [--tool id]      wires it, step by step (--yes to accept everything)
     lmstfy catalog [id]           the known tools
     lmstfy check <id>…            state of a tool on this machine
@@ -44,18 +81,24 @@ lmstfy also comes with [herdr-fg](https://github.com/kerbart/herdr-fg), wired to
     lmstfy verify                 checks that the catalogue's MCP URLs answer
     lmstfy mcp                    stdio MCP server: lmstfy_detect, lmstfy_catalog, lmstfy_check, lmstfy_plan
     lmstfy prompt                 the recipe prompt, to paste into another agent
+    lmstfy update                 the latest release
+    lmstfy --help                 everything, including what leaves the machine
+
+Every command prints a readable table on a terminal and JSON with `--json` (or when piped). Progress and « Next: »
+go to stderr, data to stdout.
 
 ## How agents use it
 
-- **MCP** — `install.sh` declares `lmstfy mcp` in Claude Code, Codex and OpenCode. The agent calls `lmstfy_detect`
-  instead of guessing where the tickets are.
+- **MCP** — the installer declares `lmstfy mcp` in Claude Code, Codex, OpenCode, agy and Gemini CLI. The agent calls
+  `lmstfy_detect` instead of guessing where the tickets are.
 - **CLI** — every command accepts `--json`.
 - **Skill** — `skills/lmstfy/SKILL.md` tells the agent when to call lmstfy.
 
 ## Catalogue
 
 `catalog/tools.json` lists 59 tools in 9 categories. For each one: the detection signals, the CLI (brew/apt/winget/npm
-install, check, sign-in) and the official MCP server (remote URL or local command).
+install, check, sign-in, and `login_hint`: what the person will have to do while signing in) and the official MCP
+server (remote URL or local command).
 
 | Category | Tools |
 |---|---|
@@ -74,9 +117,11 @@ To add a tool, add an entry to the catalogue, then run `lmstfy verify`.
 ## Herdr tile
 
 `mod/lmstfy` follows the repository of the active [Herdr](https://herdr.dev) terminal: one line per tool detected, with a
-dot — green when everything is wired, yellow when a step is left (CLI to install or sign in, MCP to wire). Hover for
-the evidence; click to wire that tool alone. Two buttons: **Préparer** (the agent writes the recipe) and **Brancher**
-(`lmstfy apply`), each in a tab. The interface is in French for now.
+dot — green when everything is wired, yellow when a step is left (install the CLI, sign in, wire the MCP server). Hover
+for the evidence; click a yellow line to wire that tool alone. The footer says how many are left (« 2 to wire ») and who
+prepared the recipe. Two buttons, each opening a terminal tab: **Prepare** (an agent writes the recipe; nothing is
+installed) and **Wire** (`lmstfy apply`, step by step, in a real terminal so that glab, gh… can ask their questions).
+An orange « update » chip appears in its header when a newer lmstfy is out; a click runs the update in a tab.
 
 It is part of the [herdr-fg layout](https://github.com/kerbart/herdr-fg) as `fg-lmstfy`
 ([its page](https://sdlc-forge.com/herdr/modules/fg-lmstfy/)). In a layout of yours:
