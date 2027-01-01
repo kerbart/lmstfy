@@ -14,7 +14,7 @@
 // Clicking the chip opens a tab running the update in a real terminal, then re-reads the installed version every
 // few seconds for a while: once the installer has run (it rewrites the cache), the chip disappears.
 import { div } from "gpui-kit";
-import { exec, run, appHome, home, checking } from "herdr";
+import { exec, run, appHome, home, checking, spaces } from "herdr";
 
 export const BASE = "https://sdlc-forge.com";
 const DAY = 86400;
@@ -83,18 +83,33 @@ export async function tileCommand(tool, standalone) {
   return "sdlc-forge update herdr";
 }
 
+/**
+ * Opens a tab on this computer. tab.new goes to the shown space, which may live on another machine: then the first
+ * local space is used, or a new one.
+ */
+export function localTab({ name, folder, ...rest }) {
+  const all = spaces() ?? [], sp = all.find((s) => s.active && !s.machine) ?? all.find((s) => !s.machine);
+  if (sp) run("tab.new", { name, folder, space: sp.id, ...rest });
+  else run("space.new", { name, folder, machine: "", ...rest });   // "": this computer (default: the shown space's machine)
+}
+
 /** Tool behind an update command, for the fallback installer: "sdlc-forge update herdr" → herdr. */
 const installerOf = (command, tool) => /^sdlc-forge update (\S+)/.exec(command)?.[1] ?? tool;
 
-/** The script of the update tab: the command, then the installer directly if it failed (or is missing). */
-export function updateScript(command, tool) {
+const quote = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+
+/** The script of the update tab: the command, then the installer directly if it failed (or is missing).
+ *  HERDR_APP_HOME: the update goes to the Herdr folder of this window, not to the default one. */
+export function updateScript(command, tool, dir = appHome()) {
   const t = installerOf(command, tool);
   return `${PATHX}
+HERDR_APP_HOME=${quote(dir)}; export HERDR_APP_HOME
 if ! { ${command}; }; then
   echo; echo "Trying the installer directly…"
-  curl -fsSL ${BASE}/${t}/install.sh | sh -s -- --update
-fi
-echo; echo 'Done. Press Enter to close.'; read _`;
+  i=$(mktemp) && curl -fsSL ${BASE}/${t}/install.sh -o "$i" && sh "$i" --update
+  r=$?; rm -f "$i"
+else r=0; fi
+echo; if [ "$r" -eq 0 ]; then echo 'Done. Press Enter to close.'; else echo "Not updated (exit code $r). Press Enter to close."; fi; read _`;
 }
 
 /**
@@ -139,7 +154,7 @@ export function updateChip({ tool, installed, command, label = tool }) {
     /** Opens a tab that runs the update, then re-checks every 5 s for 10 minutes (until the chip is gone). */
     update(cx) {
       if (!this.command) return;
-      run("tab.new", { name: `update ${label}`, folder: home(), argv: ["sh", "-c", updateScript(this.command, tool)] });
+      localTab({ name: `update ${label}`, folder: home(), argv: ["sh", "-c", updateScript(this.command, tool)] });
       this.watch?.cancel();
       let n = 0;
       this.watch = cx.timer.every(5000, (cx) => {

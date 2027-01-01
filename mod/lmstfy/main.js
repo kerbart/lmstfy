@@ -13,8 +13,9 @@ const HEAD = "Lexend Deca";
 const MONO = "Roboto Mono";
 // An app started from the Dock has neither ~/.local/bin nor Homebrew in its PATH.
 const ENV = 'PATH="$HOME/.local/bin:$HOME/.local/share/node/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"; export PATH; ';
-const PAUSE = '; echo; echo "Done. Press Enter to close this tab."; read _';
-const INSTALL = "curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh";
+const PAUSE = '; r=$?; echo; [ $r -eq 0 ] && echo "Done. Press Enter to close this tab." || echo "Stopped with exit code $r. Press Enter to close this tab."; read _';
+// Downloaded first, then run: with « curl | sh » a failed download would look like a success.
+const INSTALL = 'i=$(mktemp) && curl -fsSL https://sdlc-forge.com/lmstfy/install.sh -o "$i" && sh "$i"; r=$?; rm -f "$i"; (exit $r)';
 const LABEL = { forge: "Code", tracker: "Tickets", docs: "Docs", ci: "CI", chat: "Chat", observability: "Errors", quality: "Quality", design: "Design", deploy: "Deploy" };
 const TIP_PREPARE = "Prepare: an agent (claude, codex, opencode, agy or gemini) reads this repository and writes the recipe,\n.lmstfy/recipe.json + recipe.md — it settles ambiguities and fills in hosts and sites.\nNothing is installed or signed in. Opens in a tab.";
 const TIP_WIRE = "Wire: runs the recipe in a terminal tab, step by step — install the CLIs, sign in\n(you answer the tool's questions, a browser tab may open), add the MCP servers to your agents.\nEach step says what you will do and asks Y/n/q first, then checks it worked.";
@@ -64,8 +65,8 @@ export default class Lmstfy extends View {
   refresh(cx) {
     if (this.busy) return;
     const { cwd, machine } = this.target();
-    this.key = this.targetKey();
-    if (!cwd) { this.d = null; cx.notify(); return; }
+    const key = this.key = this.targetKey();
+    if (!cwd) { this.d = null; this.error = null; this.missing = false; this.shown = this.key; cx.notify(); return; }
     this.busy = true; cx.notify();
     cx.spawn(async (cx) => {
       try {
@@ -75,11 +76,17 @@ export default class Lmstfy extends View {
         this.d = this.missing ? null : JSON.parse(r.stdout);
         this.error = null;
       } catch (e) { this.error = e instanceof Error ? e.message : String(e); }
-      this.busy = false; cx.notify();
+      this.busy = false;
+      if (this.targetKey() !== key) { this.refresh(cx); return; }   // the person moved on meanwhile
+      this.shown = key; cx.notify();
     });
   }
 
+  // Is what is shown about the active terminal? If not, no action: it would target the other repository.
+  current() { return this.shown === this.targetKey(); }
+
   tab(name, cmd) {
+    if (!this.current()) return;
     this.watchUntil = Date.now() + 15 * 60_000;
     run("tab.new", { name, folder: this.d?.root ?? this.target().cwd, argv: ["sh", "-c", ENV + cmd + PAUSE] });
   }
@@ -106,6 +113,7 @@ export default class Lmstfy extends View {
 
   body(t) {
     const text = (c, v) => div().px(14).text_size(11.5).text_color(c).child(v);
+    if (!this.current()) return [text(t.dim, this.target().cwd ? "Looking at the repository…" : "No active terminal.")];
     if (this.missing) return [text(t.muted, "lmstfy is not installed."),
       h_flex().px(14).child(this.button(t, "lmstfy-install", "Install", true, () => this.tab("lmstfy install", INSTALL), "Installs the lmstfy command (Node.js ≥ 22) into ~/.local/bin, in a tab"))];
     if (this.error) return [text(t.ansi1, this.error)];
