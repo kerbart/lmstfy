@@ -1,6 +1,6 @@
 {
   "name": "lmstfy",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Connects coding agents (Claude Code, Codex, OpenCode, Gemini CLI) to the tools a repository uses: Jira, GitLab, Confluence, Microsoft Teams, Sentry… over MCP",
   "type": "module",
   "bin": { "lmstfy": "bin/lmstfy.mjs" },
