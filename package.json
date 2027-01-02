@@ -1,7 +1,7 @@
 {
   "name": "lmstfy",
   "version": "0.3.1",
-  "description": "Let me setup that for you — detects the tools a repository uses (forge, tickets, docs, CI…) and wires coding agents to them",
+  "description": "Connects coding agents (Claude Code, Codex, OpenCode, Gemini CLI) to the tools a repository uses: Jira, GitLab, Confluence, Microsoft Teams, Sentry… over MCP",
   "type": "module",
   "bin": { "lmstfy": "bin/lmstfy.mjs" },
   "engines": { "node": ">=22" },

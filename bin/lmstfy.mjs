@@ -48,7 +48,7 @@ if (!HELP_ASKED && !["-v", "--version", "version", "help", "mcp", "opencode-mcp"
 const HELP = `lmstfy ${VERSION} — let me setup that for you
 
 Finds the tools a repository uses — forge (GitHub, GitLab…), tickets (Jira, Linear…), docs (Confluence,
-Notion…), CI, errors (Sentry…), designs — and wires your coding agents to them: CLI installed and signed
+Notion…), chat (Slack, Microsoft Teams), CI, errors (Sentry…), designs — and wires your coding agents to them: CLI installed and signed
 in, MCP server added to Claude Code, Codex, OpenCode, agy and Gemini CLI.
 
 Usage
@@ -74,7 +74,7 @@ Options
   --json        JSON on stdout (also when stdout is not a terminal)
   --no-check    detect without running the CLIs' status commands (faster, offline)
   --yes, -y     apply: run every step without asking
-  --tool ID     apply: only the steps of that tool (repeatable)
+  --tool ID     apply: only that tool, even if the repository does not mention it (repeatable)
   --agent A     recipe: which agent writes it (or LMSTFY_AGENT=…)
 
 What leaves the machine
@@ -89,6 +89,7 @@ Examples
   lmstfy recipe --agent codex        Codex prepares the recipe
   lmstfy apply                       wire it, step by step
   lmstfy apply --tool gitlab         only GitLab
+  lmstfy apply --tool teams          Microsoft Teams chats, channels and meeting transcripts
   lmstfy detect --json | jq '.found[].id'`;
 
 // ── Readable output ──────────────────────────────────────────────────────────────────────────────────────────
@@ -222,7 +223,7 @@ async function main() {
     }
     case "apply": {
       const r = await apply(rest[0] ?? ".", { only: TOOLS, yes: YES });
-      if (r.error) ui.die(r.error, r.hint);
+      if (r.error) ui.die(r.error, r.hint, r.code);
       if (JSON_FLAG) printJson(r);
       process.exitCode = r.code;
       break;

@@ -162,10 +162,10 @@
       "note": "claude.ai / agent connector; no standard CLI"
     },
     {
-      "id": "sharepoint", "name": "Microsoft 365 (SharePoint, OneDrive, Teams)", "category": "docs",
-      "signals": { "urls": ["[\\w-]+\\.sharepoint\\.com/", "teams\\.microsoft\\.com/", "onedrive\\.live\\.com"] },
+      "id": "sharepoint", "name": "Microsoft 365 (SharePoint, OneDrive)", "category": "docs",
+      "signals": { "urls": ["[\\w-]+\\.sharepoint\\.com/", "onedrive\\.live\\.com"] },
       "cli": { "bin": "m365", "install": { "npm": "npm i -g @pnp/cli-microsoft365" }, "auth_check": "m365 status", "login": "m365 login", "login_hint": "m365 prints a code: open https://microsoft.com/devicelogin, enter it and sign in with your work account, then come back here." },
-      "provides": ["docs", "chat", "meetings"]
+      "provides": ["docs"]
     },
     {
       "id": "backstage", "name": "Backstage (catalogue de services)", "category": "docs",
@@ -241,9 +241,11 @@
     },
     {
       "id": "teams", "name": "Microsoft Teams", "category": "chat",
-      "signals": { "urls": ["teams\\.microsoft\\.com/l/"] },
-      "cli": { "bin": "m365", "install": { "npm": "npm i -g @pnp/cli-microsoft365" }, "auth_check": "m365 status", "login": "m365 login", "login_hint": "m365 prints a code: open https://microsoft.com/devicelogin, enter it and sign in with your work account, then come back here." },
-      "provides": ["messages", "meetings"]
+      "signals": { "urls": ["teams\\.microsoft\\.com/(?:l|meet|v2)\\b", "teams\\.cloud\\.microsoft/"] },
+      "cli": { "bin": "teams", "app": "Rusty Teams", "about": "an open-source Teams client, not affiliated with Microsoft", "dirs": ["/Applications/Rusty Teams.app/Contents/MacOS"], "install": { "other": "curl -fsSL https://rusty-teams.app/install.sh | sh" }, "install_hint": "On macOS the app is not notarized yet: if macOS blocks it, allow it under System Settings > Privacy & Security > Open Anyway. On Linux, your password may be asked.", "auth_check": "teams app status", "login": { "darwin": "open -a \"Rusty Teams\"", "linux": "(teams >/dev/null 2>&1 &)" }, "wait": true, "login_hint": "The Rusty Teams window opens. Sign in with your work account, then in Settings > MCP and CLI turn on “Local access” and choose the chats and channels your agents may read (and “Meeting transcripts” if you want them). Write access stays off unless you turn it on. Your company may restrict unofficial Teams clients: check before you sign in." },
+      "mcp": { "transport": "http", "url": "http://127.0.0.1:40615/mcp", "auth": "key kept by the app", "setup": "app", "setup_clients": ["claude", "codex", "copilot", "cursor-agent"], "setup_note": "In Rusty Teams, open Settings > MCP and CLI", "note": "served on this machine by Rusty Teams, an open-source Teams client (not affiliated with Microsoft)" },
+      "provides": ["messages", "channels", "meetings", "transcripts"],
+      "docs": "https://github.com/danieldaeschle/rusty-teams"
     },
     {
       "id": "discord", "name": "Discord", "category": "chat",

@@ -1,12 +1,38 @@
 <p align="center"><img src="assets/icon-192.png" width="96" alt="lmstfy"></p>
 
-# lmstfy — let me setup that for you
+# lmstfy: connect your coding agent to your team's tools (MCP)
 
-**Website: [sdlc-forge.com/lmstfy](https://sdlc-forge.com/lmstfy/)** · part of [SDLC Forge](https://sdlc-forge.com) · [the Herdr tile](https://sdlc-forge.com/herdr/modules/fg-lmstfy/) · install: `curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh`
+**lmstfy reads a repository, finds the tools the team uses (Jira, GitLab, Confluence, Microsoft Teams, Sentry, Figma…)
+and connects Claude Code, Codex, OpenCode, agy or Gemini CLI to them over MCP.** It asks before every step.
 
-**Your agent can't see your tickets.** A developer lands on a repository. The tickets are in Jira (or Linear, or GitHub
-Issues), the code on a self-hosted GitLab, the specs in Confluence, the errors in Sentry, the designs in Figma. Their
-coding agent sees none of it.
+```sh
+curl -fsSL https://sdlc-forge.com/lmstfy/install.sh | sh
+cd ~/projects/acme && lmstfy      # what the repository uses, what is connected, what is left
+lmstfy apply                      # connects it, step by step
+```
+
+59 tools in 9 families · macOS and Linux · no token read · MIT. The name: *let me setup that for you*.
+
+[Website](https://sdlc-forge.com/lmstfy/) · [Herdr tile](https://sdlc-forge.com/herdr/modules/fg-lmstfy/) · part of [SDLC Forge](https://sdlc-forge.com)
+
+## Microsoft Teams: chats, channels and meeting transcripts
+
+`lmstfy apply --tool teams` connects your agent to Teams through
+[Rusty Teams](https://github.com/danieldaeschle/rusty-teams), an open-source Teams client with a local MCP server. Your
+agent can then read the chats and channels you allow, list your meetings and read their transcripts.
+
+1. lmstfy installs the app with its own installer, after you say yes.
+2. You sign in in its window, turn on **Settings > MCP and CLI**, and choose what agents may read.
+3. The app connects Claude Code, Codex, Copilot CLI and Cursor in one click; for the others, you paste its key yourself.
+
+The server runs on your machine (`127.0.0.1:40615`). Writing is off until you turn it on, and lmstfy never sees the key.
+What your agent reads goes to its model provider, like any prompt. Rusty Teams is made by Daniel Däschle and
+contributors, not by Microsoft; the author of lmstfy contributes to its MCP server
+([#1188](https://github.com/danieldaeschle/rusty-teams/pull/1188),
+[#2413](https://github.com/danieldaeschle/rusty-teams/pull/2413)). Your company may restrict unofficial Teams clients:
+check first.
+
+## How it works
 
 `lmstfy` finds out what the repository uses and wires the agents to it, in two steps:
 
@@ -108,7 +134,7 @@ server (remote URL or local command).
 | tracker | Jira, GitHub Issues/Projects, GitLab Issues, Linear, YouTrack, Shortcut, Asana, Trello, ClickUp, monday, ZenHub |
 | docs | Confluence, Notion, GitBook, Google Docs, Microsoft 365/SharePoint, Backstage, Read the Docs |
 | ci | GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines, Jenkins, CircleCI, Travis, Buildkite, Argo CD |
-| chat | Slack, Teams, Discord |
+| chat | Slack, Microsoft Teams (via [Rusty Teams](https://github.com/danieldaeschle/rusty-teams)), Discord |
 | observability | Sentry, Datadog, Grafana, PagerDuty, New Relic |
 | quality | SonarQube/SonarCloud, Codecov, Renovate, Dependabot, Snyk |
 | design | Figma, Miro |
